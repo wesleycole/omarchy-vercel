@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.wesleycole.vercel",
   "name": "Vercel",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": "Wesley Cole",
   "license": "MIT",
   "description": "Vercel projects and deployments in the Omarchy bar using your existing CLI login.",

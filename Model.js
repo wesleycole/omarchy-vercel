@@ -125,9 +125,12 @@ function deploymentRows(deployments) {
   return rows
 }
 
-function failedCount(deployments) {
+function failedCount(deployments, acknowledged) {
   var count = 0
-  for (var i = 0; i < deployments.length; i++) if (isFailed(deployments[i])) count++
+  for (var i = 0; i < deployments.length; i++) {
+    var id = stringValue(deployments[i].uid || deployments[i].id)
+    if (isFailed(deployments[i]) && !(acknowledged && acknowledged[id] === true)) count++
+  }
   return count
 }
 
@@ -164,7 +167,7 @@ function withSection(rows, title) {
   return out
 }
 
-function buildRows(projects, deployments, route, filter, selectedProjectId, selectedProjectDeployments) {
+function buildRows(projects, deployments, route, filter, selectedProjectId, selectedProjectDeployments, acknowledged) {
   var projectList = projectRows(projects)
   var deploymentList = deploymentRows(deployments)
 
@@ -181,7 +184,8 @@ function buildRows(projects, deployments, route, filter, selectedProjectId, sele
   }
 
   var failed = []
-  for (var i = 0; i < deploymentList.length; i++) if (deploymentList[i].alarming) failed.push(deploymentList[i])
+  for (var i = 0; i < deploymentList.length; i++)
+    if (deploymentList[i].alarming && !(acknowledged && acknowledged[deploymentList[i].id] === true)) failed.push(deploymentList[i])
   var rows = withSection(failed.slice(0, 5), "NEEDS ATTENTION")
   rows = rows.concat(withSection(projectList.slice(0, 5), "RECENT PROJECTS"))
   rows = rows.concat(withSection(deploymentList.slice(0, 8), "RECENT DEPLOYMENTS"))

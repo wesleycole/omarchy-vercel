@@ -48,6 +48,7 @@ The plugin reads the Vercel CLI OAuth token from
 | `c` | Copy live URL or ID |
 | `R` | Confirm and redeploy in a visible terminal |
 | `r` | Refresh |
+| `C` | Clear all current Needs Attention items |
 | `h` / Escape | Return to overview, then close |
 
 Mouse controls: left click toggles the panel, right click refreshes, and middle
@@ -74,6 +75,12 @@ An empty `teamId` uses `currentTeam` from the Vercel CLI config. Set it to
 or building, then returns to `refreshIntervalSec` when idle. Notifications are
 only emitted for deployments first observed running in the current shell
 session, so shell startup does not replay historical results.
+
+Clearing Needs Attention acknowledges the current failed deployment IDs. They
+remain visible in deployment history, but disappear from Needs Attention and no
+longer keep the bar warning badge active. Acknowledgements persist in
+`$XDG_STATE_HOME/omarchy/vercel.json`; failures from newer deployments still
+appear normally.
 
 ## Diagnostics
 

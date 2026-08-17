@@ -33,7 +33,8 @@ Panel {
 
   readonly property var rows: Model.buildRows(
     vercel.projects, vercel.deployments, route, filter,
-    selectedProject ? selectedProject.id : "", vercel.projectDeployments)
+    selectedProject ? selectedProject.id : "", vercel.projectDeployments,
+    vercel.acknowledgedFailures)
   readonly property var currentRow: rows.length && cursorIndex >= 0 && cursorIndex < rows.length ? rows[cursorIndex] : null
 
   readonly property string heroTitle: {
@@ -212,6 +213,7 @@ Panel {
         failedDeployments: vercel.failedDeploys,
         activeDeployments: vercel.activeDeployments,
         notificationsEnabled: vercel.notificationsEnabled,
+        acknowledgedFailures: Object.keys(vercel.acknowledgedFailures).length,
         selectedProject: root.selectedProject ? root.selectedProject.name : "",
         projectDeployments: vercel.projectDeployments.length,
         projectDeploymentsLoading: vercel.projectDeploymentsLoading,
@@ -276,6 +278,7 @@ Panel {
         else if (text === "p") root.setRoute("projects")
         else if (text === "d") root.setRoute("deployments")
         else if (text === "r") vercel.refresh()
+        else if (text === "C") vercel.clearAttention()
         else if (text === "o") root.openLive(root.currentRow)
         else if (text === "b") root.openDashboard(root.currentRow)
         else if (text === "i") root.deploymentAction("inspect")
@@ -353,7 +356,7 @@ Panel {
         text: root.route || root.filter
           ? "j/k move   h back   ⏎ open   o live   b dash   i inspect\n"
             + "l build logs   f follow logs   c copy   R redeploy"
-          : "j/k move   p projects   d deployments   / search   r refresh"
+          : "j/k move   p projects   d deployments   / search   r refresh   C clear alerts"
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption

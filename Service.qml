@@ -13,8 +13,10 @@ Item {
 
   readonly property string home: Quickshell.env("HOME")
   readonly property string xdgData: Quickshell.env("XDG_DATA_HOME") || home + "/.local/share"
+  readonly property string xdgState: Quickshell.env("XDG_STATE_HOME") || home + "/.local/state"
   readonly property string authPath: xdgData + "/com.vercel.cli/auth.json"
   readonly property string cliConfigPath: xdgData + "/com.vercel.cli/config.json"
+  readonly property string attentionStatePath: xdgState + "/omarchy/vercel.json"
 
   property string token: ""
   property string cliCurrentTeam: ""
@@ -34,6 +36,8 @@ Item {
   property string selectedProjectId: ""
   property bool projectDeploymentsLoading: false
   property var previousDeploymentStates: ({})
+  property var acknowledgedFailures: ({})
+  property bool attentionStateLoaded: false
   property bool deploymentBaselineReady: false
   property bool refreshing: false
   property double lastRefreshMs: 0
@@ -44,7 +48,7 @@ Item {
   readonly property int activeRefreshIntervalSec: intSetting("activeRefreshIntervalSec", 8, 5, 60)
   readonly property int deploymentRowLimit: intSetting("deploymentRows", 20, 5, 100)
   readonly property bool notificationsEnabled: boolSetting("notifications", true)
-  readonly property int failedDeploys: Model.failedCount(deployments)
+  readonly property int failedDeploys: Model.failedCount(deployments, acknowledgedFailures)
   readonly property int activeDeployments: Model.activeCount(deployments)
   readonly property bool loggedIn: token !== ""
   readonly property bool busy: refreshing
@@ -64,6 +68,53 @@ Item {
     var value = setting(name, fallback)
     if (typeof value === "string") return value.toLowerCase() === "true"
     return value === true
+  }
+
+  function loadAttentionState(raw) {
+    if (attentionStateLoaded) return
+    var ids = []
+    try {
+      var parsed = JSON.parse(String(raw || "{}"))
+      ids = parsed && Array.isArray(parsed.acknowledgedFailures) ? parsed.acknowledgedFailures : []
+    } catch (e) {
+      ids = []
+    }
+    var next = {}
+    for (var i = 0; i < ids.length; i++) next[String(ids[i])] = true
+    acknowledgedFailures = next
+    attentionStateLoaded = true
+  }
+
+  function saveAttentionState() {
+    var ids = Object.keys(acknowledgedFailures)
+    attentionFile.setText(JSON.stringify({ version: 1, acknowledgedFailures: ids }, null, 2) + "\n")
+  }
+
+  function clearAttention() {
+    var next = {}
+    for (var key in acknowledgedFailures) next[key] = acknowledgedFailures[key]
+    var cleared = 0
+    for (var i = 0; i < deployments.length; i++) {
+      var deployment = deployments[i]
+      var id = String(deployment.uid || deployment.id || "")
+      if (id && Model.isFailed(deployment) && next[id] !== true) {
+        next[id] = true
+        cleared++
+      }
+    }
+    acknowledgedFailures = next
+    saveAttentionState()
+    flashStatus(cleared > 0 ? "Cleared " + cleared + " attention item" + (cleared === 1 ? "" : "s") : "Nothing needs attention")
+  }
+
+  FileView {
+    id: attentionFile
+    path: root.attentionStatePath
+    watchChanges: false
+    atomicWrites: true
+    printErrors: false
+    onLoaded: root.loadAttentionState(text())
+    onLoadFailed: root.loadAttentionState("")
   }
 
   FileView {
