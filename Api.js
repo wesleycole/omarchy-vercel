@@ -65,6 +65,12 @@ function deploymentsUrl(teamId, limit) {
   return appendQuery(API + "/v7/deployments?limit=" + Math.max(5, Number(limit) || 20), teamId)
 }
 
+function projectDeploymentsUrl(teamId, projectId, limit) {
+  var url = API + "/v7/deployments?limit=" + Math.max(5, Number(limit) || 20)
+    + "&projectId=" + encodeURIComponent(String(projectId || ""))
+  return appendQuery(url, teamId)
+}
+
 function projectsFrom(data) {
   if (Array.isArray(data)) return data
   return data && Array.isArray(data.projects) ? data.projects : []

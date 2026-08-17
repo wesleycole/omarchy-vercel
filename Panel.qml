@@ -25,16 +25,22 @@ Panel {
   property bool filtering: false
   property bool cursorActive: false
   property int cursorIndex: 0
+  property var selectedProject: null
+  property string parentRoute: ""
+  property int parentCursor: 0
   property var pendingRedeploy: null
   property double nowMs: Date.now()
 
-  readonly property var rows: Model.buildRows(vercel.projects, vercel.deployments, route, filter)
+  readonly property var rows: Model.buildRows(
+    vercel.projects, vercel.deployments, route, filter,
+    selectedProject ? selectedProject.id : "", vercel.projectDeployments)
   readonly property var currentRow: rows.length && cursorIndex >= 0 && cursorIndex < rows.length ? rows[cursorIndex] : null
 
   readonly property string heroTitle: {
     if (filtering || filter) return "Search"
     if (route === "projects") return "Projects"
     if (route === "deployments") return "Deployments"
+    if (route === "project" && selectedProject) return selectedProject.name
     return vercel.accountName || "Vercel"
   }
 
@@ -43,6 +49,10 @@ Panel {
     if (!vercel.loggedIn) return "Not logged in — run vercel login"
     if (vercel.lastError) return vercel.lastError
     if (filtering || filter) return rows.length + " matching  ·  esc to leave search"
+    if (route === "project") {
+      if (vercel.projectDeploymentsLoading) return "Loading deployments…"
+      return vercel.projectDeployments.length + " recent deployments  ·  h or esc to projects"
+    }
     if (route) return rows.length + " items  ·  h or esc to overview"
     return vercel.projects.length + " projects  ·  " + vercel.deployments.length + " recent deployments"
   }
@@ -61,6 +71,21 @@ Panel {
 
   function setRoute(next) {
     route = next
+    if (next !== "project") { selectedProject = null; vercel.clearSelectedProject() }
+    filter = ""
+    filtering = false
+    filterField.text = ""
+    cursorIndex = 0
+    cursorActive = true
+  }
+
+  function enterProject(row) {
+    if (!row || row.kind !== "project") return
+    parentRoute = route
+    parentCursor = cursorIndex
+    selectedProject = { id: row.id, name: row.name }
+    vercel.loadProjectDeployments(row.id)
+    route = "project"
     filter = ""
     filtering = false
     filterField.text = ""
@@ -77,20 +102,48 @@ Panel {
       keyCatcher.forceActiveFocus()
       return true
     }
+    if (route === "project") {
+      route = parentRoute
+      selectedProject = null
+      vercel.clearSelectedProject()
+      cursorIndex = parentCursor
+      clampCursor()
+      return true
+    }
     if (route) { setRoute(""); return true }
     return false
   }
 
   function activate(row) {
-    if (!row) return
-    if (row.kind === "project") vercel.openProject(row.name)
-    else vercel.openDeployment(row)
+    if (!row || row.kind === "empty") return
+    if (row.kind === "project") { enterProject(row); return }
+    vercel.openDeployment(row)
     close()
   }
 
   function openLive(row) {
     if (!row || !row.liveUrl) { vercel.flashStatus("No live URL for this item"); return }
     vercel.openUrl(row.liveUrl)
+    close()
+  }
+
+  function openDashboard(row) {
+    if (!row || row.kind === "empty") return
+    if (row.kind === "project") vercel.openProject(row.name)
+    else if (row.dashboardUrl) vercel.openUrl(row.dashboardUrl)
+    else vercel.flashStatus("No dashboard URL for this deployment")
+    if (row.kind === "project" || row.dashboardUrl) close()
+  }
+
+  function deploymentAction(action) {
+    var row = currentRow
+    if (!row || row.kind !== "deployment") {
+      vercel.flashStatus("Select a deployment first")
+      return
+    }
+    if (action === "inspect") vercel.inspectDeployment(row.id)
+    else if (action === "buildLogs") vercel.showBuildLogs(row.id)
+    else if (action === "followLogs") vercel.followRuntimeLogs(row.id)
     close()
   }
 
@@ -111,6 +164,10 @@ Panel {
 
   onOpenedChanged: if (opened) {
     route = ""
+    selectedProject = null
+    vercel.clearSelectedProject()
+    parentRoute = ""
+    parentCursor = 0
     filter = ""
     filtering = false
     cursorIndex = 0
@@ -153,6 +210,11 @@ Panel {
         projects: vercel.projects.length,
         deployments: vercel.deployments.length,
         failedDeployments: vercel.failedDeploys,
+        activeDeployments: vercel.activeDeployments,
+        notificationsEnabled: vercel.notificationsEnabled,
+        selectedProject: root.selectedProject ? root.selectedProject.name : "",
+        projectDeployments: vercel.projectDeployments.length,
+        projectDeploymentsLoading: vercel.projectDeploymentsLoading,
         lastError: vercel.lastError,
         route: root.route,
         rows: root.rows.length
@@ -215,6 +277,10 @@ Panel {
         else if (text === "d") root.setRoute("deployments")
         else if (text === "r") vercel.refresh()
         else if (text === "o") root.openLive(root.currentRow)
+        else if (text === "b") root.openDashboard(root.currentRow)
+        else if (text === "i") root.deploymentAction("inspect")
+        else if (text === "l") root.deploymentAction("buildLogs")
+        else if (text === "f") root.deploymentAction("followLogs")
         else if (text === "c" && root.currentRow) vercel.copy(root.currentRow.liveUrl || root.currentRow.id, root.currentRow.name)
         else if (text === "R") root.requestRedeploy()
       }
@@ -285,7 +351,8 @@ Panel {
         anchors.left: parent.left
         anchors.right: parent.right
         text: root.route || root.filter
-          ? "j/k move   h back   ⏎ open   o live   c copy   R redeploy"
+          ? "j/k move   h back   ⏎ open   o live   b dash   i inspect\n"
+            + "l build logs   f follow logs   c copy   R redeploy"
           : "j/k move   p projects   d deployments   / search   r refresh"
         color: root.dim
         font.family: root.fontFamily

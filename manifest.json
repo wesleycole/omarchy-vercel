@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.wesleycole.vercel",
   "name": "Vercel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": "Wesley Cole",
   "license": "MIT",
   "description": "Vercel projects and deployments in the Omarchy bar using your existing CLI login.",
@@ -17,7 +17,9 @@
     "defaultSection": "right",
     "defaults": {
       "refreshIntervalSec": 60,
+      "activeRefreshIntervalSec": 8,
       "deploymentRows": 20,
+      "notifications": true,
       "teamId": ""
     },
     "schema": [
@@ -31,6 +33,16 @@
         "defaultValue": 60
       },
       {
+        "key": "activeRefreshIntervalSec",
+        "type": "integer",
+        "label": "Active deployment refresh (seconds)",
+        "description": "Faster polling while a deployment is queued, initializing, or building.",
+        "min": 5,
+        "max": 60,
+        "step": 1,
+        "defaultValue": 8
+      },
+      {
         "key": "deploymentRows",
         "type": "integer",
         "label": "Recent deployments",
@@ -38,6 +50,13 @@
         "max": 100,
         "step": 5,
         "defaultValue": 20
+      },
+      {
+        "key": "notifications",
+        "type": "boolean",
+        "label": "Deployment notifications",
+        "description": "Notify when a deployment observed running becomes ready, fails, or is canceled.",
+        "defaultValue": true
       },
       {
         "key": "teamId",

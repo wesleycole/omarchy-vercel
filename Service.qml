@@ -30,14 +30,22 @@ Item {
   property string accountSlug: ""
   property var projects: []
   property var deployments: []
+  property var projectDeployments: []
+  property string selectedProjectId: ""
+  property bool projectDeploymentsLoading: false
+  property var previousDeploymentStates: ({})
+  property bool deploymentBaselineReady: false
   property bool refreshing: false
   property double lastRefreshMs: 0
   property string lastError: ""
   property string actionStatus: ""
 
   readonly property int refreshIntervalSec: intSetting("refreshIntervalSec", 60, 15, 3600)
+  readonly property int activeRefreshIntervalSec: intSetting("activeRefreshIntervalSec", 8, 5, 60)
   readonly property int deploymentRowLimit: intSetting("deploymentRows", 20, 5, 100)
+  readonly property bool notificationsEnabled: boolSetting("notifications", true)
   readonly property int failedDeploys: Model.failedCount(deployments)
+  readonly property int activeDeployments: Model.activeCount(deployments)
   readonly property bool loggedIn: token !== ""
   readonly property bool busy: refreshing
 
@@ -50,6 +58,12 @@ Item {
     var number = parseInt(String(setting(name, fallback)), 10)
     if (!isFinite(number)) number = fallback
     return Math.max(min, Math.min(max, number))
+  }
+
+  function boolSetting(name, fallback) {
+    var value = setting(name, fallback)
+    if (typeof value === "string") return value.toLowerCase() === "true"
+    return value === true
   }
 
   FileView {
@@ -119,6 +133,7 @@ Item {
   Request { id: accountRequest }
   Request { id: projectsRequest }
   Request { id: deploymentsRequest }
+  Request { id: projectDeploymentsRequest }
 
   property int pending: 0
 
@@ -161,8 +176,44 @@ Item {
     }))
 
     deploymentsRequest.send(token, Api.deploymentsUrl(teamId, deploymentRowLimit), handleVercel("deployments", function(data) {
-      root.deployments = Api.deploymentsFrom(data)
+      var nextDeployments = Api.deploymentsFrom(data)
+      if (root.deploymentBaselineReady && root.notificationsEnabled) {
+        var transitions = Model.completedTransitions(root.previousDeploymentStates, nextDeployments)
+        for (var i = 0; i < transitions.length; i++) root.notifyDeployment(transitions[i])
+      }
+      root.previousDeploymentStates = Model.stateSnapshot(nextDeployments)
+      root.deploymentBaselineReady = true
+      root.deployments = nextDeployments
     }))
+
+    if (selectedProjectId) loadProjectDeployments(selectedProjectId)
+  }
+
+  function loadProjectDeployments(projectId) {
+    var id = String(projectId || "")
+    if (!/^prj_[A-Za-z0-9_-]+$/.test(id) || !token || projectDeploymentsRequest.running) return
+    selectedProjectId = id
+    projectDeployments = []
+    projectDeploymentsLoading = true
+    projectDeploymentsRequest.send(token, Api.projectDeploymentsUrl(teamId, id, deploymentRowLimit), function(exitCode, text, errorText) {
+      root.projectDeploymentsLoading = false
+      if (exitCode !== 0) {
+        root.flashStatus("Project deployments: " + (errorText || "curl exited " + exitCode))
+        return
+      }
+      var response = Api.parseResponse(text)
+      if (!response.ok) {
+        root.flashStatus("Project deployments: " + response.error)
+        return
+      }
+      root.projectDeployments = Api.deploymentsFrom(response.data)
+    })
+  }
+
+  function clearSelectedProject() {
+    selectedProjectId = ""
+    projectDeployments = []
+    projectDeploymentsLoading = false
   }
 
   function openUrl(url) {
@@ -179,13 +230,43 @@ Item {
     if (url) openUrl(url)
   }
 
-  function redeploy(deploymentId) {
-    if (!deploymentId) return
+  function notifyDeployment(transition) {
+    var state = String(transition.state || "")
+    var title = state === "READY" ? "Vercel deployment ready" : "Vercel deployment " + state.toLowerCase()
+    Quickshell.execDetached(["omarchy-notification-send", title, String(transition.name || "deployment")])
+  }
+
+  function safeDeploymentId(deploymentId) {
+    var id = String(deploymentId || "")
+    return /^dpl_[A-Za-z0-9_-]+$/.test(id) ? id : ""
+  }
+
+  function runDeploymentCommand(deploymentId, action, suffix) {
+    var id = safeDeploymentId(deploymentId)
+    if (!id) { flashStatus("Invalid deployment ID"); return false }
+    var allowed = { inspect: true, redeploy: true, logs: true }
+    if (!allowed[action]) return false
     Quickshell.execDetached([
       "omarchy-launch-floating-terminal-with-presentation",
-      "vercel redeploy " + String(deploymentId).replace(/[^A-Za-z0-9_-]/g, "")
+      "vercel " + action + " " + id + String(suffix || "")
     ])
-    flashStatus("Opening redeploy in a terminal")
+    return true
+  }
+
+  function inspectDeployment(deploymentId) {
+    if (runDeploymentCommand(deploymentId, "inspect", "")) flashStatus("Opening deployment details")
+  }
+
+  function showBuildLogs(deploymentId) {
+    if (runDeploymentCommand(deploymentId, "inspect", " --logs")) flashStatus("Opening build logs")
+  }
+
+  function followRuntimeLogs(deploymentId) {
+    if (runDeploymentCommand(deploymentId, "logs", " --follow")) flashStatus("Following runtime logs")
+  }
+
+  function redeploy(deploymentId) {
+    if (runDeploymentCommand(deploymentId, "redeploy", "")) flashStatus("Opening redeploy in a terminal")
   }
 
   function copy(value, label) {
@@ -217,7 +298,7 @@ Item {
   Timer { id: statusTimer; interval: 2600; onTriggered: root.actionStatus = "" }
 
   Timer {
-    interval: root.refreshIntervalSec * 1000
+    interval: (root.activeDeployments > 0 ? root.activeRefreshIntervalSec : root.refreshIntervalSec) * 1000
     repeat: true
     running: true
     triggeredOnStart: true

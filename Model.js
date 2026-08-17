@@ -16,6 +16,40 @@ function isBuilding(item) {
   return state === "BUILDING" || state === "QUEUED" || state === "INITIALIZING"
 }
 
+function isTerminal(item) {
+  var state = deploymentState(item)
+  return state === "READY" || state === "ERROR" || state === "FAILED" || state === "CANCELED"
+}
+
+function activeCount(deployments) {
+  var count = 0
+  for (var i = 0; i < deployments.length; i++) if (isBuilding(deployments[i])) count++
+  return count
+}
+
+function stateSnapshot(deployments) {
+  var snapshot = {}
+  for (var i = 0; i < deployments.length; i++) {
+    var item = deployments[i]
+    var id = stringValue(item.uid || item.id)
+    if (id) snapshot[id] = { state: deploymentState(item), name: stringValue(item.name || "deployment") }
+  }
+  return snapshot
+}
+
+function completedTransitions(previous, deployments) {
+  var transitions = []
+  for (var i = 0; i < deployments.length; i++) {
+    var item = deployments[i]
+    var id = stringValue(item.uid || item.id)
+    var before = previous ? previous[id] : null
+    if (!before || !isBuilding({ readyState: before.state }) || !isTerminal(item)) continue
+    var after = deploymentState(item)
+    if (after !== before.state) transitions.push({ id: id, name: stringValue(item.name || before.name), state: after })
+  }
+  return transitions
+}
+
 function timestamp(item) {
   return Number(item.createdAt || item.created || item.ready || 0) || 0
 }
@@ -74,12 +108,14 @@ function deploymentRows(deployments) {
     rows.push({
       kind: "deployment",
       id: stringValue(d.uid || d.id),
+      projectId: stringValue(d.projectId),
       name: stringValue(d.name || "deployment"),
       detail: state.toLowerCase() + (meta.githubCommitRef ? "  ·  " + meta.githubCommitRef : ""),
       state: state,
       creator: d.creator ? stringValue(d.creator.username || d.creator.email) : "",
       liveUrl: d.url ? "https://" + stringValue(d.url).replace(/^https?:\/\//, "") : "",
       liveHost: stringValue(d.url),
+      dashboardUrl: stringValue(d.inspectorUrl),
       alarming: isFailed(d),
       building: isBuilding(d),
       whenMs: timestamp(d)
@@ -92,6 +128,13 @@ function deploymentRows(deployments) {
 function failedCount(deployments) {
   var count = 0
   for (var i = 0; i < deployments.length; i++) if (isFailed(deployments[i])) count++
+  return count
+}
+
+function projectDeploymentCount(deployments, projectId) {
+  var count = 0
+  for (var i = 0; i < deployments.length; i++)
+    if (stringValue(deployments[i].projectId) === stringValue(projectId)) count++
   return count
 }
 
@@ -121,7 +164,7 @@ function withSection(rows, title) {
   return out
 }
 
-function buildRows(projects, deployments, route, filter) {
+function buildRows(projects, deployments, route, filter, selectedProjectId, selectedProjectDeployments) {
   var projectList = projectRows(projects)
   var deploymentList = deploymentRows(deployments)
 
@@ -130,6 +173,12 @@ function buildRows(projects, deployments, route, filter) {
   }
   if (route === "projects") return withSection(projectList, "PROJECTS")
   if (route === "deployments") return withSection(deploymentList, "DEPLOYMENTS")
+  if (route === "project") {
+    var projectDeployments = deploymentRows(selectedProjectDeployments || [])
+    if (!projectDeployments.length)
+      return withSection([{ kind: "empty", name: "No recent deployments", detail: "", selectable: false }], "DEPLOYMENTS")
+    return withSection(projectDeployments, "DEPLOYMENTS")
+  }
 
   var failed = []
   for (var i = 0; i < deploymentList.length; i++) if (deploymentList[i].alarming) failed.push(deploymentList[i])

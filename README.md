@@ -1,8 +1,8 @@
 # Vercel for Omarchy
 
-A keyboard-driven Omarchy bar widget for Vercel projects, recent deployments,
-and failed-build alerts. It uses your existing Vercel CLI login and requires no
-additional credentials.
+A keyboard-driven Omarchy bar widget for Vercel projects, live deployment
+status, completion notifications, logs, and failed-build alerts. It uses your
+existing Vercel CLI login and requires no additional credentials.
 
 ## Development install
 
@@ -36,11 +36,15 @@ The plugin reads the Vercel CLI OAuth token from
 | Key | Action |
 |---|---|
 | `j` / `k`, arrows | Move selection |
-| Enter | Open selected project or deployment |
+| Enter | Drill into a project or open a deployment |
 | `p` | Show all projects |
 | `d` | Show recent deployments |
 | `/` | Search projects and deployments |
 | `o` | Open live URL |
+| `b` | Open the Vercel project/deployment dashboard |
+| `i` | Inspect a deployment in a visible terminal |
+| `l` | Show deployment build logs in a visible terminal |
+| `f` | Follow deployment runtime logs in a visible terminal |
 | `c` | Copy live URL or ID |
 | `R` | Confirm and redeploy in a visible terminal |
 | `r` | Refresh |
@@ -57,13 +61,19 @@ Add values to the widget entry in `~/.config/omarchy/shell.json`:
 {
   "id": "io.github.wesleycole.vercel",
   "refreshIntervalSec": 60,
+  "activeRefreshIntervalSec": 8,
   "deploymentRows": 20,
+  "notifications": true,
   "teamId": ""
 }
 ```
 
 An empty `teamId` uses `currentTeam` from the Vercel CLI config. Set it to
-`personal` to show the personal account instead.
+`personal` to show the personal account instead. The plugin polls every
+`activeRefreshIntervalSec` seconds while a deployment is queued, initializing,
+or building, then returns to `refreshIntervalSec` when idle. Notifications are
+only emitted for deployments first observed running in the current shell
+session, so shell startup does not replay historical results.
 
 ## Diagnostics
 
