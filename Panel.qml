@@ -237,7 +237,7 @@ Panel {
         VercelIcon {
           anchors.centerIn: parent
           iconSize: Style.space(12)
-          color: root.foreground
+          color: root.barForeground
           badgeColor: root.urgent
           crossed: !vercel.loggedIn
           warning: vercel.failedDeploys > 0

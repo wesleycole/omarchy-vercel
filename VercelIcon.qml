@@ -8,10 +8,12 @@ Item {
   property bool warning: false
   property bool crossed: false
   property bool busy: false
+  property real busyOpacity: 1
 
   implicitWidth: iconSize
   implicitHeight: iconSize
-  opacity: crossed ? 0.45 : 1
+  opacity: crossed ? 0.45 : busyOpacity
+  onColorChanged: canvas.requestPaint()
 
   Canvas {
     id: canvas
@@ -45,10 +47,11 @@ Item {
     border.color: root.color
   }
 
-  SequentialAnimation on opacity {
+  SequentialAnimation {
     running: root.busy && !root.crossed
     loops: Animation.Infinite
-    NumberAnimation { to: 0.38; duration: 450; easing.type: Easing.InOutQuad }
-    NumberAnimation { to: 1; duration: 450; easing.type: Easing.InOutQuad }
+    onStopped: root.busyOpacity = 1
+    NumberAnimation { target: root; property: "busyOpacity"; to: 0.38; duration: 450; easing.type: Easing.InOutQuad }
+    NumberAnimation { target: root; property: "busyOpacity"; to: 1; duration: 450; easing.type: Easing.InOutQuad }
   }
 }
