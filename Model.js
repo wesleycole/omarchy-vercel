@@ -113,6 +113,7 @@ function deploymentRows(deployments) {
       kind: "deployment",
       id: stringValue(d.uid || d.id),
       projectId: stringValue(d.projectId),
+      projectName: stringValue(d.name || "deployment"),
       name: stringValue(d.name || "deployment"),
       detail: state.toLowerCase() + (meta.githubCommitRef ? "  ·  " + meta.githubCommitRef : ""),
       state: state,
@@ -135,11 +136,32 @@ function deploymentRows(deployments) {
   return rows
 }
 
+function formatEnvironment(value) {
+  return value === "production" ? "prod" : value
+}
+
+function overviewDeploymentRows(deployments) {
+  var rows = deploymentRows(deployments)
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i]
+    var environment = formatEnvironment(row.environment)
+    row.name = row.commitMessage || row.projectName
+    var details = []
+    if (row.commitMessage) details.push(row.projectName)
+    details.push(row.state.toLowerCase(), environment)
+    if (row.branch) details.push(row.branch)
+    if (row.commitSha) details.push(row.commitSha)
+    if (row.alarming && row.errorDetail) details.push(row.errorDetail)
+    row.detail = details.join("  ·  ")
+  }
+  return rows
+}
+
 function projectDeploymentRows(deployments) {
   var rows = deploymentRows(deployments)
   for (var i = 0; i < rows.length; i++) {
     var row = rows[i]
-    var environment = row.environment === "production" ? "prod" : row.environment
+    var environment = formatEnvironment(row.environment)
     row.name = row.commitMessage || (environment.charAt(0).toUpperCase() + environment.slice(1) + " deployment")
     var details = [row.state.toLowerCase(), environment]
     if (row.branch) details.push(row.branch)
@@ -209,6 +231,7 @@ function withSection(rows, title) {
 function buildRows(projects, deployments, route, filter, selectedProjectId, selectedProjectDeployments, acknowledged) {
   var projectList = projectRows(projects)
   var deploymentList = deploymentRows(deployments)
+  var overviewDeployments = overviewDeploymentRows(deployments)
 
   if (filter) {
     return withSection(filterRows(projectList.concat(deploymentList), filter), "SEARCH")
@@ -223,10 +246,10 @@ function buildRows(projects, deployments, route, filter, selectedProjectId, sele
   }
 
   var failed = []
-  for (var i = 0; i < deploymentList.length; i++)
-    if (deploymentList[i].alarming && !(acknowledged && acknowledged[deploymentList[i].id] === true)) failed.push(deploymentList[i])
+  for (var i = 0; i < overviewDeployments.length; i++)
+    if (overviewDeployments[i].alarming && !(acknowledged && acknowledged[overviewDeployments[i].id] === true)) failed.push(overviewDeployments[i])
   var rows = withSection(failed.slice(0, 5), "NEEDS ATTENTION")
   rows = rows.concat(withSection(projectList.slice(0, 5), "RECENT PROJECTS"))
-  rows = rows.concat(withSection(deploymentList.slice(0, 8), "RECENT DEPLOYMENTS"))
+  rows = rows.concat(withSection(overviewDeployments.slice(0, 8), "RECENT DEPLOYMENTS"))
   return rows
 }
