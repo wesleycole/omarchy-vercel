@@ -429,14 +429,36 @@ Panel {
                 anchors.rightMargin: Style.space(8)
                 spacing: Style.space(8)
 
-                Text {
-                  text: rowItem.modelData.kind === "project" ? "◼" : (rowItem.modelData.alarming ? "×" : (rowItem.modelData.building ? "…" : "✓"))
-                  color: rowItem.modelData.alarming ? root.urgent : root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.body
+                Item {
                   width: Style.space(20)
-                  horizontalAlignment: Text.AlignHCenter
+                  height: Style.space(20)
                   anchors.verticalCenter: parent.verticalCenter
+
+                  Image {
+                    id: projectFavicon
+                    visible: rowItem.modelData.kind === "project" && status === Image.Ready
+                    anchors.centerIn: parent
+                    width: Style.space(16)
+                    height: width
+                    source: rowItem.modelData.kind === "project" ? String(rowItem.modelData.faviconUrl || "") : ""
+                    sourceSize.width: Math.round(width * 2)
+                    sourceSize.height: Math.round(height * 2)
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: true
+                    mipmap: true
+                  }
+
+                  Text {
+                    visible: rowItem.modelData.kind !== "project" || projectFavicon.status !== Image.Ready
+                    anchors.fill: parent
+                    text: rowItem.modelData.kind === "project" ? "◼" : (rowItem.modelData.alarming ? "×" : (rowItem.modelData.building ? "…" : "✓"))
+                    color: rowItem.modelData.alarming ? root.urgent : root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                  }
                 }
 
                 Column {

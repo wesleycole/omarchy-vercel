@@ -91,6 +91,7 @@ function projectRows(projects) {
       detail: latest ? deploymentState(latest).toLowerCase() + "  ·  " + stringValue(p.framework || "project") : stringValue(p.framework || "project"),
       liveUrl: host ? "https://" + host.replace(/^https?:\/\//, "") : "",
       liveHost: host,
+      faviconUrl: host ? "https://favicon.im/" + encodeURIComponent(host.replace(/^https?:\/\//, "")) : "",
       alarming: latest ? isFailed(latest) : false,
       whenMs: Number(p.updatedAt || p.createdAt || 0)
     })
