@@ -118,7 +118,7 @@ Panel {
     pendingRedeploy = null
     confirm.opened = false
     nowMs = Date.now()
-    vercel.refreshAll()
+    vercel.refresh()
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
   onRowsChanged: clampCursor()
@@ -139,7 +139,7 @@ Panel {
     function show(): void { root.open() }
     function hide(): void { root.close() }
     function toggle(): void { root.toggle() }
-    function refresh(): string { vercel.refreshAll(); return "ok" }
+    function refresh(): string { vercel.refresh(); return "ok" }
     function status(): string {
       return vercel.loggedIn
         ? vercel.projects.length + " projects, " + vercel.failedDeploys + " failed deployments"
@@ -153,11 +153,7 @@ Panel {
         projects: vercel.projects.length,
         deployments: vercel.deployments.length,
         failedDeployments: vercel.failedDeploys,
-        aiKeyPath: vercel.aiKeyPath,
-        hasAiKey: vercel.aiKey !== "",
-        creditsLoaded: vercel.credits.loaded,
         lastError: vercel.lastError,
-        aiError: vercel.aiError,
         route: root.route,
         rows: root.rows.length
       })
@@ -185,7 +181,7 @@ Panel {
       }
     }
     onPressed: function(buttonCode) {
-      if (buttonCode === Qt.RightButton) vercel.refreshAll()
+      if (buttonCode === Qt.RightButton) vercel.refresh()
       else if (buttonCode === Qt.MiddleButton) vercel.openUrl(Api.dashboardRoot(vercel.teamId, vercel.accountSlug))
       else root.toggle()
     }
@@ -217,8 +213,7 @@ Panel {
         if (text === "/") { root.filtering = true; Qt.callLater(function() { filterField.forceActiveFocus() }) }
         else if (text === "p") root.setRoute("projects")
         else if (text === "d") root.setRoute("deployments")
-        else if (text === "a") { vercel.openAiGateway(); root.close() }
-        else if (text === "r") vercel.refreshAll()
+        else if (text === "r") vercel.refresh()
         else if (text === "o") root.openLive(root.currentRow)
         else if (text === "c" && root.currentRow) vercel.copy(root.currentRow.liveUrl || root.currentRow.id, root.currentRow.name)
         else if (text === "R") root.requestRedeploy()
@@ -282,65 +277,6 @@ Panel {
           }
         }
 
-        CursorSurface {
-          id: aiCard
-          width: parent.width
-          implicitHeight: aiContent.implicitHeight + Style.spacing.lg
-          foreground: root.foreground
-          fill: root.hoverFill
-          currentFill: root.selectedFill
-          hasCursor: false
-
-          Row {
-            id: aiContent
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Style.space(8)
-            anchors.rightMargin: Style.space(8)
-            spacing: Style.space(10)
-
-            Text {
-              text: "✦"
-              color: root.foreground
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.subtitle
-              anchors.verticalCenter: parent.verticalCenter
-            }
-
-            Column {
-              width: parent.width - Style.space(32)
-              spacing: Style.space(1)
-              Text {
-                text: "AI Gateway"
-                color: root.foreground
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.body
-              }
-              Text {
-                text: {
-                  if (!vercel.aiKeyLoaded) return "Reading API key"
-                  if (!vercel.aiKey) return "Add ~/.config/vercel/ai-gateway-key"
-                  if (vercel.aiError) return vercel.aiError
-                  if (!vercel.credits.loaded) return "Loading credit usage"
-                  return Model.money(vercel.credits.balance) + " balance  ·  " + Model.money(vercel.credits.totalUsed) + " used"
-                }
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                elide: Text.ElideRight
-                width: parent.width
-              }
-            }
-          }
-
-          MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: { vercel.openAiGateway(); root.close() }
-          }
-        }
       }
 
       Text {
@@ -350,7 +286,7 @@ Panel {
         anchors.right: parent.right
         text: root.route || root.filter
           ? "j/k move   h back   ⏎ open   o live   c copy   R redeploy"
-          : "j/k move   p projects   d deployments   a AI Gateway   / search   r refresh"
+          : "j/k move   p projects   d deployments   / search   r refresh"
         color: root.dim
         font.family: root.fontFamily
         font.pixelSize: Style.font.caption

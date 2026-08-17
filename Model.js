@@ -34,13 +34,6 @@ function relativeTime(thenMs, nowMs) {
   return Math.floor(days / 30) + "mo"
 }
 
-function money(value) {
-  var n = Number(value)
-  if (!isFinite(n)) return "—"
-  if (Math.abs(n) < 0.01 && n !== 0) return "$" + n.toFixed(4)
-  return "$" + n.toFixed(2)
-}
-
 function projectLiveHost(project) {
   var targets = project && project.targets ? project.targets : {}
   var production = targets.production || {}

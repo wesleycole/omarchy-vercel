@@ -2,7 +2,6 @@
 // stdin as config, never through argv where /proc/<pid>/cmdline can expose them.
 
 var API = "https://api.vercel.com"
-var AI_API = "https://ai-gateway.vercel.sh"
 var DASH = "https://vercel.com"
 
 function parseJson(text, fallback) {
@@ -66,8 +65,6 @@ function deploymentsUrl(teamId, limit) {
   return appendQuery(API + "/v7/deployments?limit=" + Math.max(5, Number(limit) || 20), teamId)
 }
 
-function creditsUrl() { return AI_API + "/v1/credits" }
-
 function projectsFrom(data) {
   if (Array.isArray(data)) return data
   return data && Array.isArray(data.projects) ? data.projects : []
@@ -98,6 +95,3 @@ function deploymentUrl(item) {
   return url ? "https://" + url.replace(/^https?:\/\//, "") : ""
 }
 
-function aiGatewayDashboard() {
-  return DASH + "/d?to=%2F%5Bteam%5D%2F~%2Fai-gateway&title=AI+Gateway"
-}

@@ -2,25 +2,23 @@
   "schemaVersion": 1,
   "id": "io.github.wesleycole.vercel",
   "name": "Vercel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Wesley Cole",
   "license": "MIT",
-  "description": "Vercel projects, deployments, and AI Gateway credit usage in the Omarchy bar.",
+  "description": "Vercel projects and deployments in the Omarchy bar using your existing CLI login.",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "Panel.qml" },
   "barWidget": {
     "displayName": "Vercel",
-    "description": "Browse projects and deployments, spot failed builds, and monitor AI Gateway credits.",
+    "description": "Browse projects and deployments and spot failed builds using your existing Vercel CLI login.",
     "category": "Developer Tools",
-    "aliases": ["vercel", "deployments", "ai gateway"],
+    "aliases": ["vercel", "deployments", "projects"],
     "allowMultiple": false,
     "defaultSection": "right",
     "defaults": {
       "refreshIntervalSec": 60,
-      "aiRefreshIntervalSec": 900,
       "deploymentRows": 20,
-      "teamId": "",
-      "aiGatewayKeyPath": ""
+      "teamId": ""
     },
     "schema": [
       {
@@ -31,16 +29,6 @@
         "max": 3600,
         "step": 15,
         "defaultValue": 60
-      },
-      {
-        "key": "aiRefreshIntervalSec",
-        "type": "integer",
-        "label": "AI Gateway refresh (seconds)",
-        "description": "Refreshes the free credits endpoint; detailed reporting is not polled.",
-        "min": 60,
-        "max": 7200,
-        "step": 60,
-        "defaultValue": 900
       },
       {
         "key": "deploymentRows",
@@ -56,13 +44,6 @@
         "type": "string",
         "label": "Vercel team ID",
         "description": "Defaults to currentTeam in the Vercel CLI config. Use 'personal' for your personal account.",
-        "defaultValue": ""
-      },
-      {
-        "key": "aiGatewayKeyPath",
-        "type": "path",
-        "label": "AI Gateway API key file",
-        "description": "Defaults to ~/.config/vercel/ai-gateway-key. The file should contain only the API key and be mode 600.",
         "defaultValue": ""
       }
     ]

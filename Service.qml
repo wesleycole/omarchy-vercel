@@ -15,17 +15,11 @@ Item {
   readonly property string xdgData: Quickshell.env("XDG_DATA_HOME") || home + "/.local/share"
   readonly property string authPath: xdgData + "/com.vercel.cli/auth.json"
   readonly property string cliConfigPath: xdgData + "/com.vercel.cli/config.json"
-  readonly property string aiKeyPath: {
-    var configured = String(setting("aiGatewayKeyPath", "") || "").trim()
-    return configured || home + "/.config/vercel/ai-gateway-key"
-  }
 
   property string token: ""
   property string cliCurrentTeam: ""
-  property string aiKey: ""
   property bool authLoaded: false
   property bool configLoaded: false
-  property bool aiKeyLoaded: false
 
   readonly property string teamId: {
     var configured = String(setting("teamId", "") || "").trim()
@@ -36,21 +30,16 @@ Item {
   property string accountSlug: ""
   property var projects: []
   property var deployments: []
-  property var credits: ({ loaded: false, balance: 0, totalUsed: 0 })
   property bool refreshing: false
-  property bool aiRefreshing: false
   property double lastRefreshMs: 0
-  property double lastAiRefreshMs: 0
   property string lastError: ""
-  property string aiError: ""
   property string actionStatus: ""
 
   readonly property int refreshIntervalSec: intSetting("refreshIntervalSec", 60, 15, 3600)
-  readonly property int aiRefreshIntervalSec: intSetting("aiRefreshIntervalSec", 900, 60, 7200)
   readonly property int deploymentRowLimit: intSetting("deploymentRows", 20, 5, 100)
   readonly property int failedDeploys: Model.failedCount(deployments)
   readonly property bool loggedIn: token !== ""
-  readonly property bool busy: refreshing || aiRefreshing
+  readonly property bool busy: refreshing
 
   function setting(name, fallback) {
     var value = settings ? settings[name] : undefined
@@ -95,23 +84,6 @@ Item {
     onLoadFailed: root.configLoaded = true
   }
 
-  FileView {
-    id: aiKeyFile
-    path: root.aiKeyPath
-    watchChanges: true
-    printErrors: false
-    onFileChanged: reload()
-    onLoaded: {
-      root.aiKeyLoaded = true
-      root.aiKey = String(text() || "").trim()
-      if (root.aiKey) Qt.callLater(root.refreshCredits)
-    }
-    onLoadFailed: {
-      root.aiKeyLoaded = true
-      root.aiKey = ""
-    }
-  }
-
   component Request: Process {
     id: request
     property string configText: ""
@@ -147,7 +119,6 @@ Item {
   Request { id: accountRequest }
   Request { id: projectsRequest }
   Request { id: deploymentsRequest }
-  Request { id: creditsRequest }
 
   property int pending: 0
 
@@ -194,35 +165,6 @@ Item {
     }))
   }
 
-  function refreshCredits() {
-    if (aiRefreshing || !aiKey) return
-    aiRefreshing = true
-    aiError = ""
-    creditsRequest.send(aiKey, Api.creditsUrl(), function(exitCode, text, errorText) {
-      root.aiRefreshing = false
-      if (exitCode !== 0) {
-        root.aiError = errorText || "curl exited " + exitCode
-        return
-      }
-      var response = Api.parseResponse(text)
-      if (!response.ok) {
-        root.aiError = response.error
-        return
-      }
-      root.credits = {
-        loaded: true,
-        balance: Number(response.data.balance) || 0,
-        totalUsed: Number(response.data.total_used) || 0
-      }
-      root.lastAiRefreshMs = Date.now()
-    })
-  }
-
-  function refreshAll() {
-    refresh()
-    refreshCredits()
-  }
-
   function openUrl(url) {
     if (url) Quickshell.execDetached(["omarchy-launch-browser", String(url)])
   }
@@ -236,8 +178,6 @@ Item {
     var url = deployment.liveUrl || ""
     if (url) openUrl(url)
   }
-
-  function openAiGateway() { openUrl(Api.aiGatewayDashboard()) }
 
   function redeploy(deploymentId) {
     if (!deploymentId) return
@@ -282,13 +222,5 @@ Item {
     running: true
     triggeredOnStart: true
     onTriggered: root.refresh()
-  }
-
-  Timer {
-    interval: root.aiRefreshIntervalSec * 1000
-    repeat: true
-    running: true
-    triggeredOnStart: true
-    onTriggered: root.refreshCredits()
   }
 }
