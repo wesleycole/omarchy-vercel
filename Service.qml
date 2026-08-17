@@ -246,9 +246,13 @@ Item {
     if (!id) { flashStatus("Invalid deployment ID"); return false }
     var allowed = { inspect: true, redeploy: true, logs: true }
     if (!allowed[action]) return false
+    // The presentation terminal is launched through uwsm with a minimal PATH,
+    // so package-manager bins available in the interactive shell are absent.
+    // Add the standard user-level locations before invoking the CLI.
+    var pathPrefix = 'export PATH="$HOME/.local/share/pnpm:$HOME/.local/share/mise/shims:$HOME/.local/bin:$HOME/.bun/bin:$PATH"; '
     Quickshell.execDetached([
       "omarchy-launch-floating-terminal-with-presentation",
-      "vercel " + action + " " + id + String(suffix || "")
+      pathPrefix + "vercel " + action + " " + id + String(suffix || "")
     ])
     return true
   }
