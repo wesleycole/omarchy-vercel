@@ -36,6 +36,7 @@ Panel {
     selectedProject ? selectedProject.id : "", vercel.projectDeployments,
     vercel.acknowledgedFailures)
   readonly property var currentRow: rows.length && cursorIndex >= 0 && cursorIndex < rows.length ? rows[cursorIndex] : null
+  readonly property bool showProjectIdentity: route === "project" && selectedProject !== null && !filtering && filter === ""
 
   readonly property string heroTitle: {
     if (filtering || filter) return "Search"
@@ -84,7 +85,7 @@ Panel {
     if (!row || row.kind !== "project") return
     parentRoute = route
     parentCursor = cursorIndex
-    selectedProject = { id: row.id, name: row.name }
+    selectedProject = { id: row.id, name: row.name, faviconUrl: String(row.faviconUrl || "") }
     vercel.loadProjectDeployments(row.id)
     route = "project"
     filter = ""
@@ -304,13 +305,34 @@ Panel {
           fontFamily: root.fontFamily
           iconOpacity: vercel.loggedIn ? 1 : 0.45
           iconComponent: Component {
-            VercelIcon {
-              iconSize: Style.font.display
-              color: root.foreground
-              badgeColor: root.urgent
-              crossed: !vercel.loggedIn
-              warning: vercel.failedDeploys > 0
-              busy: vercel.busy
+            Item {
+              implicitWidth: Style.font.display
+              implicitHeight: Style.font.display
+
+              Image {
+                id: projectHeroFavicon
+                visible: root.showProjectIdentity && status === Image.Ready
+                anchors.fill: parent
+                source: root.showProjectIdentity && root.selectedProject
+                  ? String(root.selectedProject.faviconUrl || "") : ""
+                sourceSize.width: Math.round(width * 2)
+                sourceSize.height: Math.round(height * 2)
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: true
+                mipmap: true
+              }
+
+              VercelIcon {
+                visible: !root.showProjectIdentity || projectHeroFavicon.status !== Image.Ready
+                anchors.fill: parent
+                iconSize: Style.font.display
+                color: root.foreground
+                badgeColor: root.urgent
+                crossed: !vercel.loggedIn
+                warning: vercel.failedDeploys > 0
+                busy: vercel.busy
+              }
             }
           }
         }

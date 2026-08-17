@@ -59,6 +59,8 @@ project name. Project rows load their production-domain favicon through
 [`favicon.im`](https://favicon.im), falling back to the original square marker
 when no production domain is available. This sends each public production
 hostname to that third-party favicon service when the project list is shown.
+The panel hero keeps the Vercel triangle in account-level views and switches to
+the selected project's favicon while viewing that project's deployments.
 
 ## Settings
 
