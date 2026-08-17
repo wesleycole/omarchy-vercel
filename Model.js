@@ -99,6 +99,10 @@ function projectRows(projects) {
   return rows
 }
 
+function firstLine(value) {
+  return stringValue(value).split("\n")[0].trim()
+}
+
 function deploymentRows(deployments) {
   var rows = []
   for (var i = 0; i < deployments.length; i++) {
@@ -112,6 +116,12 @@ function deploymentRows(deployments) {
       name: stringValue(d.name || "deployment"),
       detail: state.toLowerCase() + (meta.githubCommitRef ? "  ·  " + meta.githubCommitRef : ""),
       state: state,
+      branch: stringValue(meta.githubCommitRef),
+      commitMessage: firstLine(meta.githubCommitMessage),
+      commitSha: stringValue(meta.githubCommitSha).slice(0, 7),
+      commitAuthor: stringValue(meta.githubCommitAuthorName || meta.githubCommitAuthorLogin),
+      environment: stringValue(d.target || (d.customEnvironment && d.customEnvironment.name) || "preview"),
+      errorDetail: firstLine(d.errorMessage || d.errorCode),
       creator: d.creator ? stringValue(d.creator.username || d.creator.email) : "",
       liveUrl: d.url ? "https://" + stringValue(d.url).replace(/^https?:\/\//, "") : "",
       liveHost: stringValue(d.url),
@@ -123,6 +133,35 @@ function deploymentRows(deployments) {
   }
   rows.sort(function(a, b) { return b.whenMs - a.whenMs })
   return rows
+}
+
+function projectDeploymentRows(deployments) {
+  var rows = deploymentRows(deployments)
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i]
+    var environment = row.environment === "production" ? "prod" : row.environment
+    row.name = row.commitMessage || (environment.charAt(0).toUpperCase() + environment.slice(1) + " deployment")
+    var details = [row.state.toLowerCase(), environment]
+    if (row.branch) details.push(row.branch)
+    if (row.commitSha) details.push(row.commitSha)
+    if (row.alarming && row.errorDetail) details.push(row.errorDetail)
+    row.detail = details.join("  ·  ")
+  }
+  return rows
+}
+
+function deploymentSummary(deployments) {
+  var ready = 0, failed = 0, active = 0
+  for (var i = 0; i < deployments.length; i++) {
+    if (isFailed(deployments[i])) failed++
+    else if (isBuilding(deployments[i])) active++
+    else if (deploymentState(deployments[i]) === "READY") ready++
+  }
+  var parts = [deployments.length + " recent"]
+  if (active) parts.push(active + " running")
+  if (ready) parts.push(ready + " ready")
+  if (failed) parts.push(failed + " failed")
+  return parts.join("  ·  ")
 }
 
 function failedCount(deployments, acknowledged) {
@@ -177,7 +216,7 @@ function buildRows(projects, deployments, route, filter, selectedProjectId, sele
   if (route === "projects") return withSection(projectList, "PROJECTS")
   if (route === "deployments") return withSection(deploymentList, "DEPLOYMENTS")
   if (route === "project") {
-    var projectDeployments = deploymentRows(selectedProjectDeployments || [])
+    var projectDeployments = projectDeploymentRows(selectedProjectDeployments || [])
     if (!projectDeployments.length)
       return withSection([{ kind: "empty", name: "No recent deployments", detail: "", selectable: false }], "DEPLOYMENTS")
     return withSection(projectDeployments, "DEPLOYMENTS")

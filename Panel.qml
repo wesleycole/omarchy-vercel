@@ -52,7 +52,7 @@ Panel {
     if (filtering || filter) return rows.length + " matching  ·  esc to leave search"
     if (route === "project") {
       if (vercel.projectDeploymentsLoading) return "Loading deployments…"
-      return vercel.projectDeployments.length + " recent deployments  ·  h or esc to projects"
+      return Model.deploymentSummary(vercel.projectDeployments) + "  ·  h or esc to projects"
     }
     if (route) return rows.length + " items  ·  h or esc to overview"
     return vercel.projects.length + " projects  ·  " + vercel.deployments.length + " recent deployments"

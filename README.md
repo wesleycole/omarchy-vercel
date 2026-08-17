@@ -52,7 +52,9 @@ The plugin reads the Vercel CLI OAuth token from
 | `h` / Escape | Return to overview, then close |
 
 Mouse controls: left click toggles the panel, right click refreshes, and middle
-click opens the Vercel dashboard.
+click opens the Vercel dashboard. Inside a project, deployment rows use the Git
+commit message as the title and show status, environment, branch, and short SHA
+instead of repeating the project name.
 
 ## Settings
 
