@@ -6,14 +6,18 @@ Item {
   property color color: "white"
   property color badgeColor: "#ef4444"
   property bool warning: false
+  // Paints the mark itself in badgeColor instead of hanging a dot off it.
+  property bool highlight: false
   property bool crossed: false
   property bool busy: false
   property real busyOpacity: 1
 
+  readonly property color paintColor: highlight ? badgeColor : color
+
   implicitWidth: iconSize
   implicitHeight: iconSize
   opacity: crossed ? 0.45 : busyOpacity
-  onColorChanged: canvas.requestPaint()
+  onPaintColorChanged: canvas.requestPaint()
 
   Canvas {
     id: canvas
@@ -23,7 +27,7 @@ Item {
     onPaint: {
       var context = getContext("2d")
       context.reset()
-      context.fillStyle = root.color
+      context.fillStyle = root.paintColor
       context.beginPath()
       context.moveTo(width / 2, height * 0.08)
       context.lineTo(width * 0.96, height * 0.9)

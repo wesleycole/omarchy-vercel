@@ -20,6 +20,7 @@
       "activeRefreshIntervalSec": 8,
       "deploymentRows": 20,
       "notifications": true,
+      "badge": "Dot",
       "teamId": ""
     },
     "schema": [
@@ -57,6 +58,14 @@
         "label": "Deployment notifications",
         "description": "Notify when a deployment observed running becomes ready, fails, or is canceled.",
         "defaultValue": true
+      },
+      {
+        "key": "badge",
+        "type": "enum",
+        "label": "Show failed builds as",
+        "options": ["Dot", "Highlight", "None"],
+        "defaultValue": "Dot",
+        "description": "How failed deployments appear on the bar icon. Dot hangs the small marker off the corner of the triangle. Highlight recolours the triangle itself with the bar's alert colour, which reads at a glance without adding a second shape to a crowded bar. None leaves the icon alone and keeps the count in the panel."
       },
       {
         "key": "teamId",

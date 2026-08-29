@@ -48,7 +48,10 @@ Item {
   readonly property int activeRefreshIntervalSec: intSetting("activeRefreshIntervalSec", 8, 5, 60)
   readonly property int deploymentRowLimit: intSetting("deploymentRows", 20, 5, 100)
   readonly property bool notificationsEnabled: boolSetting("notifications", true)
+  readonly property string badgeMode: enumSetting("badge", "Dot", ["Dot", "Highlight", "None"])
   readonly property int failedDeploys: Model.failedCount(deployments, acknowledgedFailures)
+  // "None" whenever nothing needs attention, so the icon paints normally.
+  readonly property string attentionBadge: failedDeploys > 0 ? badgeMode : "None"
   readonly property int activeDeployments: Model.activeCount(deployments)
   readonly property bool loggedIn: token !== ""
   readonly property bool busy: refreshing
@@ -62,6 +65,13 @@ Item {
     var number = parseInt(String(setting(name, fallback)), 10)
     if (!isFinite(number)) number = fallback
     return Math.max(min, Math.min(max, number))
+  }
+
+  function enumSetting(name, fallback, allowed) {
+    var value = String(setting(name, fallback)).trim().toLowerCase()
+    for (var i = 0; i < allowed.length; i++)
+      if (allowed[i].toLowerCase() === value) return allowed[i]
+    return fallback
   }
 
   function boolSetting(name, fallback) {
