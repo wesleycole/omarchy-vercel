@@ -80,6 +80,7 @@ Add values to the widget entry in `~/.config/omarchy/shell.json`:
   "activeRefreshIntervalSec": 8,
   "deploymentRows": 20,
   "notifications": true,
+  "badge": "Dot",
   "teamId": ""
 }
 ```
@@ -88,6 +89,14 @@ An empty `teamId` uses `currentTeam` from the Vercel CLI config. Set it to
 `personal` to show the personal account instead. The plugin polls every
 `activeRefreshIntervalSec` seconds while a deployment is queued, initializing,
 or building, then returns to `refreshIntervalSec` when idle.
+
+`badge` chooses how failed deployments are marked on the bar icon. `Dot` hangs
+the small marker off the corner of the triangle, `Highlight` recolours the
+triangle itself with the bar's alert colour so it reads at a glance without
+adding a second shape to a crowded bar, and `None` leaves the icon alone and
+keeps the count in the panel hero. The mode applies to the panel hero icon too,
+and only ever changes appearance — deployment notifications stay under
+`notifications`.
 
 Notifications only fire for deployments first observed running in the current
 shell session, so startup does not replay historical results. Clearing Needs

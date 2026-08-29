@@ -214,6 +214,7 @@ Panel {
         failedDeployments: vercel.failedDeploys,
         activeDeployments: vercel.activeDeployments,
         notificationsEnabled: vercel.notificationsEnabled,
+        badge: vercel.badgeMode,
         acknowledgedFailures: Object.keys(vercel.acknowledgedFailures).length,
         selectedProject: root.selectedProject ? root.selectedProject.name : "",
         projectDeployments: vercel.projectDeployments.length,
@@ -240,7 +241,8 @@ Panel {
           color: root.barForeground
           badgeColor: root.urgent
           crossed: !vercel.loggedIn
-          warning: vercel.failedDeploys > 0
+          warning: vercel.attentionBadge === "Dot"
+          highlight: vercel.attentionBadge === "Highlight"
           busy: vercel.busy
         }
       }
@@ -330,7 +332,8 @@ Panel {
                 color: root.foreground
                 badgeColor: root.urgent
                 crossed: !vercel.loggedIn
-                warning: vercel.failedDeploys > 0
+                warning: vercel.attentionBadge === "Dot"
+                highlight: vercel.attentionBadge === "Highlight"
                 busy: vercel.busy
               }
             }
